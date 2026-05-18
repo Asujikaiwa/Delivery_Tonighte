@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "ToNighte",
+    "slug": "tonighte",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "tonighte",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0D0D12",
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.tonighte.app"
+    },
+    "android": {
+      "package": "com.tonighte.app"
+    },
+    "web": { "bundler": "metro" },
+    "plugins": ["expo-router", "expo-font"],
+    "experiments": { "typedRoutes": true }
+  }
+}
