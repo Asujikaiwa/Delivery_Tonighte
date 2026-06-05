@@ -33,6 +33,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-font',
     'expo-apple-authentication',
     [
+      'expo-location',
+      {
+        locationAlwaysAndWhenInUsePermission:
+          'ToNighte uses your location to find bars near you and check you in when you arrive.',
+      },
+    ],
+    [
       'expo-image-picker',
       {
         photosPermission:
@@ -43,6 +50,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   experiments: { typedRoutes: true },
   extra: {
     supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL,
-    supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+    // Accept either env var name — Supabase's newer `sb_publishable_*` keys
+    // are typically stored as `SUPABASE_KEY` while older anon JWTs use
+    // `SUPABASE_ANON_KEY`. Either works on the client.
+    supabaseAnonKey:
+      process.env.EXPO_PUBLIC_SUPABASE_KEY ??
+      process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
   },
 });

@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Flame, MessageCircle, User } from 'lucide-react-native';
+import { Flame, MessageCircle, User, Sparkles } from 'lucide-react-native';
 import { colors } from '@/constants/theme';
 
 /**
@@ -32,6 +32,13 @@ export default function TabsLayout() {
         options={{
           title: 'Discover',
           tabBarIcon: ({ color, size }) => <Flame color={color} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="tonight"
+        options={{
+          title: 'Tonight',
+          tabBarIcon: ({ color, size }) => <Sparkles color={color} size={size} />,
         }}
       />
       <Tabs.Screen

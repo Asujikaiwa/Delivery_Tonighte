@@ -26,6 +26,7 @@ import { GlowAvatar } from '@/components/GlowAvatar';
 import { TypingIndicator } from '@/components/TypingIndicator';
 import { IcebreakerSheet } from '@/components/IcebreakerSheet';
 import { useAppStore, Message } from '@/store/useAppStore';
+import { subscribeMatchMessages } from '@/lib/realtime';
 import { colors, gradients } from '@/constants/theme';
 
 const STOCK_PHOTOS = [
@@ -73,15 +74,10 @@ export default function ChatDetail() {
   // Subscribe to realtime message inserts for this match
   useEffect(() => {
     if (!matchId) return;
-    let mounted = true;
-    (async () => {
-      const { subscribeMatchMessages } = await import('@/lib/realtime');
-      const ingest = useAppStore.getState().ingestMessage;
-      const channel = subscribeMatchMessages(matchId, ingest);
-      if (!mounted) channel.unsubscribe();
-    })();
+    const ingest = useAppStore.getState().ingestMessage;
+    const channel = subscribeMatchMessages(matchId, ingest);
     return () => {
-      mounted = false;
+      channel.unsubscribe();
     };
   }, [matchId]);
 
@@ -99,9 +95,10 @@ export default function ChatDetail() {
     };
   }, [messages]);
 
-  const displayName = candidate?.name ?? 'Match';
+  const displayName = match?.name || candidate?.name || 'Match';
   const displayPhoto =
-    candidate?.photo ?? 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200';
+    match?.photo || candidate?.photo ||
+    'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200';
 
   const handleSend = async () => {
     const text = draft.trim();
@@ -138,7 +135,10 @@ export default function ChatDetail() {
   const openMenu = () => {
     Alert.alert(displayName, undefined, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Report user', onPress: () => router.push(`/report/${matchId}`) },
+      { text: '🌹 Send rose',  onPress: () => router.push(`/store` as never) },
+      { text: '💌 Send tip',   onPress: () => router.push(`/tip/${matchId}` as never) },
+      { text: '🎁 Gift Glow',  onPress: () => router.push(`/gift/${matchId}` as never) },
+      { text: 'Report user', onPress: () => router.push(`/report/${matchId}` as never) },
       {
         text: 'Unmatch',
         style: 'destructive',

@@ -171,8 +171,14 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
+// Lucide icons forwardRef-typed with optional color/size — accept any
+// component that takes those props (covers all lucide-react-native exports).
+// Lucide icons are ForwardRefExoticComponent — ComponentType<any> is the
+// least-fussy supertype that still accepts color/size prop spread.
+type IconLike = React.ComponentType<any>;
+
 interface RowBaseProps {
-  icon: React.ComponentType<{ color: string; size: number }>;
+  icon: IconLike;
   iconColor?: string;
   label: string;
   sublabel?: string;
@@ -243,6 +249,7 @@ function ToggleRow({
         onValueChange={onValueChange}
         trackColor={{ false: colors.night600, true: colors.neon500 + '80' }}
         thumbColor={value ? colors.neon500 : '#f4f3f4'}
+        ios_backgroundColor={colors.night700}
       />
     </View>
   );

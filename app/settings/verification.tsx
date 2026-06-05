@@ -27,7 +27,7 @@ type Step = 'intro' | 'scanning' | 'done';
 export default function Verification() {
   const me = useAppStore((s) => s.me);
   const updateProfile = useAppStore((s) => s.updateProfile);
-  const [step, setStep] = useState<Step>(me.verified ? 'done' : 'intro');
+  const [step, setStep] = useState<Step>(me?.verified ? 'done' : 'intro');
 
   const startScan = () => {
     setStep('scanning');

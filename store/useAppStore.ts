@@ -66,12 +66,18 @@ export interface Candidate {
   photo: string;
   tags: string[];
   verified?: boolean;
+  online?: boolean;
 }
 
-/** A match enriched for the matches list / chat header. */
+/** A match enriched for the matches list / chat header. Carries the other
+ *  person's name + photo directly so screens don't depend on the deck cache
+ *  (matched users get removed from the deck). */
 export interface Match {
   id: string;
   candidateId: string;
+  name: string;
+  age?: number;
+  photo: string;
   matchedAt: number;
   online: boolean;
   lastMessage?: string;
@@ -84,7 +90,7 @@ export interface Message {
   id: string;
   matchId: string;
   from: 'me' | 'them';
-  kind: 'text' | 'photo' | 'icebreaker';
+  kind: 'text' | 'photo' | 'icebreaker' | 'voice' | 'sticker';
   text: string;
   photoUrl?: string;
   sentAt: number;
@@ -104,6 +110,37 @@ interface SwipeHistoryEntry {
   matchId?: string;
 }
 
+/** Venue summary as used by the Tonight tab. */
+export interface VenueSummary {
+  id: string;
+  name: string;
+  slug: string;
+  type: 'bar' | 'club' | 'rooftop' | 'lounge' | 'speakeasy';
+  address: string;
+  coverPhotoUrl: string | null;
+  distanceM: number;
+  activeCount: number;
+}
+
+/** Current check-in state. */
+/** A wave received from someone at the same venue. */
+export interface WaveSummary {
+  id: string;
+  senderId: string;
+  senderName: string;
+  senderPhoto: string;
+  venueName: string | null;
+  message: string;
+  createdAt: number;
+  readAt: number | null;
+}
+
+export interface CurrentVenue {
+  id: string;
+  name: string;
+  checkedInUntil: number; // epoch ms
+}
+
 interface AppState {
   // user
   meId: string | null;
@@ -121,11 +158,29 @@ interface AppState {
 
   admirersCount: number;
 
+  // Tonight (venue check-in)
+  currentVenue: CurrentVenue | null;
+  nearbyVenues: VenueSummary[];
+  tonightCandidates: Candidate[];
+  incomingWaves: WaveSummary[];
+  myMood: import('@/lib/database.types').Mood | null;
+
   // session bootstrap
   hydrate: (userId: string) => Promise<void>;
   refreshDeck: () => Promise<void>;
   refreshMatches: () => Promise<void>;
   refreshMessages: (matchId: string) => Promise<void>;
+
+  // Tonight actions
+  refreshNearbyVenues: (lat: number, lng: number) => Promise<void>;
+  refreshTonightDeck: () => Promise<void>;
+  checkInVenue: (venueId: string, lat: number, lng: number) => Promise<CurrentVenue>;
+  checkInByQr: (qrToken: string) => Promise<CurrentVenue>;
+  checkOutVenue: () => Promise<void>;
+  refreshIncomingWaves: () => Promise<void>;
+  markWavesRead: () => Promise<void>;
+  sendWave: (receiverId: string, message?: string) => Promise<void>;
+  setMyMood: (mood: import('@/lib/database.types').Mood | null) => Promise<void>;
 
   // discovery actions
   likeCandidate: (id: string) => Promise<Match | null>;
@@ -166,29 +221,57 @@ const DEFAULT_FILTERS: Filters = {
 
 // ─── Mappers — DB row → view model ───────────────────────────────────
 
-function candidateOf(p: ProfileRow & { photos?: PhotoRow[] }): Candidate {
-  const cover = p.photos?.sort((a, b) => a.ordering - b.ordering)[0];
+/** Map a `get_deck` RPC row → Candidate (distance + online come from server). */
+function candidateOfDeck(r: db.DeckRow): Candidate {
+  const cover = [...r.photos].sort((a, b) => a.ordering - b.ordering)[0];
   return {
-    id: p.id,
-    name: p.name,
-    age: p.age,
-    bio: p.bio,
-    distanceKm: 0, // TODO: derive via PostGIS — server can return this
+    id: r.id,
+    name: r.name,
+    age: r.age,
+    bio: r.bio,
+    distanceKm: r.distance_km ?? 0,
     photo: cover?.public_url ?? '',
-    tags: p.interests ?? [],
-    verified: p.verified,
+    tags: r.interests ?? [],
+    verified: r.verified,
+    online: r.online,
   };
 }
 
-function matchOf(m: MatchRow, myId: string): Match {
+/** Map a `get_my_matches` RPC row → Match (fully enriched). */
+function enrichedMatchOf(r: db.EnrichedMatchRow): Match {
+  return {
+    id: r.id,
+    candidateId: r.other_id,
+    name: r.name,
+    age: r.age,
+    photo: r.photo ?? '',
+    matchedAt: Date.parse(r.matched_at),
+    online: r.online,
+    lastMessage: r.last_message_preview ?? undefined,
+    unread: r.unread,
+    superLiked: r.super_like,
+  };
+}
+
+/** Map a raw MatchRow → Match for the optimistic / realtime path. The other
+ *  person's display fields are filled from `extra` when we know them (e.g. we
+ *  just swiped on them); otherwise they're backfilled by a refreshMatches(). */
+function matchOf(
+  m: MatchRow,
+  myId: string,
+  extra?: { name?: string; photo?: string; age?: number },
+): Match {
   const otherId = m.user_a === myId ? m.user_b : m.user_a;
   return {
     id: m.id,
     candidateId: otherId,
+    name: extra?.name ?? '',
+    age: extra?.age,
+    photo: extra?.photo ?? '',
     matchedAt: Date.parse(m.created_at),
-    online: false, // TODO: derive from presence channel
+    online: false,
     lastMessage: m.last_message_preview ?? undefined,
-    unread: 0, // TODO: compute from unread messages
+    unread: 0,
     superLiked: m.super_like,
   };
 }
@@ -222,12 +305,25 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   admirersCount: 0,
 
+  // Tonight
+  currentVenue: null,
+  nearbyVenues: [],
+  tonightCandidates: [],
+  incomingWaves: [],
+  myMood: null,
+
   // ── Bootstrap ────────────────────────────────────────────────────
   hydrate: async (userId) => {
     set({ meId: userId });
 
     const me = await db.getMyProfile(userId);
     set({ me });
+
+    // Mark us online right away (presence heartbeat).
+    db.touchLastSeen().catch(() => {});
+
+    // Hydrate mood + incoming waves alongside profile load
+    set({ myMood: me?.mood ?? null });
 
     // Load photos for my profile
     const { data: photos } = await supabase
@@ -241,17 +337,20 @@ export const useAppStore = create<AppState>((set, get) => ({
   refreshDeck: async () => {
     const { meId, filters } = get();
     if (!meId) return;
-    const rows = await db.fetchDeckCandidates({
-      userId: meId, ageMin: filters.ageMin, ageMax: filters.ageMax,
+    const rows = await db.fetchDeck({
+      ageMin: filters.ageMin,
+      ageMax: filters.ageMax,
+      maxDistanceKm: filters.maxDistanceKm,
+      onlineOnly: filters.onlineOnly,
     });
-    set({ candidates: rows.map(candidateOf) });
+    set({ candidates: rows.map(candidateOfDeck) });
   },
 
   refreshMatches: async () => {
     const { meId } = get();
     if (!meId) return;
-    const rows = await db.fetchMyMatches(meId);
-    set({ matches: rows.map((m) => matchOf(m, meId)) });
+    const rows = await db.fetchMyMatchesEnriched();
+    set({ matches: rows.map(enrichedMatchOf) });
   },
 
   refreshMessages: async (matchId) => {
@@ -279,10 +378,12 @@ export const useAppStore = create<AppState>((set, get) => ({
       const { matched } = await db.recordSwipe({
         swiperId: meId, swipedId: id, action: 'like',
       });
-      const match = matched ? matchOf(matched, meId) : null;
+      const match = matched
+        ? matchOf(matched, meId, { name: candidate.name, photo: candidate.photo, age: candidate.age })
+        : null;
       set((s) => ({
         matches: match ? [match, ...s.matches] : s.matches,
-        history: [{ candidate, action: 'like', matchId: match?.id }, ...s.history].slice(0, 20),
+        history: [{ candidate, action: 'like' as SwipeAction, matchId: match?.id }, ...s.history].slice(0, 20),
       }));
       return match;
     } catch (e) {
@@ -302,7 +403,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       await db.recordSwipe({ swiperId: meId, swipedId: id, action: 'pass' });
       set((s) => ({
-        history: [{ candidate, action: 'pass' }, ...s.history].slice(0, 20),
+        history: [{ candidate, action: 'pass' as SwipeAction }, ...s.history].slice(0, 20),
       }));
     } catch (e) {
       set((s) => ({ candidates: [candidate, ...s.candidates] }));
@@ -328,10 +429,12 @@ export const useAppStore = create<AppState>((set, get) => ({
       // Decrement on the server
       await db.updateMyProfile(meId, { super_likes_remaining: me.super_likes_remaining - 1 });
 
-      const match = matched ? matchOf(matched, meId) : null;
+      const match = matched
+        ? matchOf(matched, meId, { name: candidate.name, photo: candidate.photo, age: candidate.age })
+        : null;
       set((s) => ({
         matches: match ? [match, ...s.matches] : s.matches,
-        history: [{ candidate, action: 'super', matchId: match?.id }, ...s.history].slice(0, 20),
+        history: [{ candidate, action: 'super' as SwipeAction, matchId: match?.id }, ...s.history].slice(0, 20),
       }));
       return match;
     } catch (e) {
@@ -497,18 +600,36 @@ export const useAppStore = create<AppState>((set, get) => ({
     const { meId, matches } = get();
     if (!meId) return;
     if (matches.some((existing) => existing.id === m.id)) return;
+    // Add a bare entry immediately for instant feedback, then pull the
+    // enriched version (other person's name/photo/online) from the server.
     set((s) => ({ matches: [matchOf(m, meId), ...s.matches] }));
+    get().refreshMatches().catch(() => {});
   },
 
   ingestMessage: (msg) => {
     const { meId } = get();
     if (!meId) return;
     const view = messageOf(msg, meId);
+    const preview = view.kind === 'photo' ? '📷 Photo' : view.text;
     set((s) => {
       const list = s.messages[msg.match_id] ?? [];
-      // de-dupe by id
-      if (list.some((m) => m.id === view.id)) {
+      const isDuplicate = list.some((m) => m.id === view.id);
+
+      // Keep the matches list in sync: bump preview, and increment unread
+      // for incoming messages we haven't seen yet.
+      const matches = s.matches.map((m) => {
+        if (m.id !== msg.match_id) return m;
+        const incrementUnread = view.from === 'them' && !isDuplicate;
         return {
+          ...m,
+          lastMessage: preview,
+          unread: incrementUnread ? m.unread + 1 : m.unread,
+        };
+      });
+
+      if (isDuplicate) {
+        return {
+          matches,
           messages: {
             ...s.messages,
             [msg.match_id]: list.map((m) => (m.id === view.id ? view : m)),
@@ -516,9 +637,142 @@ export const useAppStore = create<AppState>((set, get) => ({
         };
       }
       return {
+        matches,
         messages: { ...s.messages, [msg.match_id]: [...list, view] },
       };
     });
+  },
+
+  // ── Tonight (venue check-in) ─────────────────────────────────────
+  refreshNearbyVenues: async (lat, lng) => {
+    const rows = await db.fetchNearbyVenues({ lat, lng, radiusKm: 10 });
+    set({
+      nearbyVenues: rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        slug: r.slug,
+        type: r.type,
+        address: r.address,
+        coverPhotoUrl: r.cover_photo_url,
+        distanceM: r.distance_m,
+        activeCount: r.active_count,
+      })),
+    });
+  },
+
+  refreshTonightDeck: async () => {
+    const { currentVenue } = get();
+    if (!currentVenue) {
+      set({ tonightCandidates: [] });
+      return;
+    }
+    const rows = await db.fetchTonightDeck(30);
+    const candidates: Candidate[] = rows.map((r) => {
+      const cover = [...r.photos].sort((a, b) => a.ordering - b.ordering)[0];
+      return {
+        id: r.id,
+        name: r.name,
+        age: r.age,
+        bio: r.bio,
+        distanceKm: 0,
+        photo: cover?.public_url ?? '',
+        tags: r.interests ?? [],
+        verified: r.verified,
+        online: r.online,
+      };
+    });
+    set({ tonightCandidates: candidates });
+  },
+
+  checkInVenue: async (venueId, lat, lng) => {
+    const result = await db.checkInVenue({ venueId, lat, lng, hours: 4 });
+    if (!result) throw new Error('Check-in failed');
+    const venue: CurrentVenue = {
+      id: result.venue_id,
+      name: result.name,
+      checkedInUntil: Date.parse(result.checked_in_until),
+    };
+    set({ currentVenue: venue });
+    // Hydrate the tonight deck right away so the carousel populates.
+    get().refreshTonightDeck().catch(() => {});
+    // Also refresh the user's profile so checked_in_until is in sync.
+    const { meId } = get();
+    if (meId) {
+      const me = await db.getMyProfile(meId);
+      set({ me });
+    }
+    return venue;
+  },
+
+  checkInByQr: async (qrToken) => {
+    const result = await db.checkInByQr(qrToken, 4);
+    if (!result) throw new Error('Invalid QR code');
+    const venue: CurrentVenue = {
+      id: result.venue_id,
+      name: result.name,
+      checkedInUntil: Date.parse(result.checked_in_until),
+    };
+    set({ currentVenue: venue });
+    get().refreshTonightDeck().catch(() => {});
+    const { meId } = get();
+    if (meId) {
+      const me = await db.getMyProfile(meId);
+      set({ me });
+    }
+    return venue;
+  },
+
+  checkOutVenue: async () => {
+    await db.checkOutVenue();
+    set({ currentVenue: null, tonightCandidates: [], incomingWaves: [] });
+    const { meId } = get();
+    if (meId) {
+      const me = await db.getMyProfile(meId);
+      set({ me });
+    }
+  },
+
+  refreshIncomingWaves: async () => {
+    const rows = await db.fetchIncomingWaves();
+    set({
+      incomingWaves: rows.map((r) => ({
+        id: r.id,
+        senderId: r.sender_id,
+        senderName: r.sender_name,
+        senderPhoto: r.sender_photo ?? '',
+        venueName: r.venue_name,
+        message: r.message,
+        createdAt: Date.parse(r.created_at),
+        readAt: r.read_at ? Date.parse(r.read_at) : null,
+      })),
+    });
+  },
+
+  markWavesRead: async () => {
+    await db.markWavesRead();
+    set((s) => ({
+      incomingWaves: s.incomingWaves.map((w) =>
+        w.readAt ? w : { ...w, readAt: Date.now() }
+      ),
+    }));
+  },
+
+  sendWave: async (receiverId, message = '') => {
+    await db.sendWave(receiverId, message);
+  },
+
+  setMyMood: async (mood) => {
+    // Optimistic
+    set({ myMood: mood });
+    try {
+      await db.setMood(mood);
+      // Refresh deck so the mood propagates (Tonight ordering may use it later).
+      get().refreshTonightDeck().catch(() => {});
+    } catch (e) {
+      const { me } = get();
+      set({ myMood: me?.mood ?? null });
+      throw e;
+    }
   },
 }));
 

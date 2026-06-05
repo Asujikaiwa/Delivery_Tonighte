@@ -26,7 +26,7 @@ export function ScreenContainer({
   const Wrapper = edgeToEdge ? View : SafeAreaView;
 
   return (
-    <Wrapper className="flex-1 bg-night-900">
+    <Wrapper style={{ flex: 1, backgroundColor: '#0D0D12' }}>
       <StatusBar style="light" />
       {ambient && (
         <LinearGradient

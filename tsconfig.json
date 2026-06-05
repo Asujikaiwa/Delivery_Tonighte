@@ -3,7 +3,8 @@
   "compilerOptions": {
     "strict": true,
     "baseUrl": ".",
-    "ignoreDeprecations": "6.0",
+    "ignoreDeprecations": "5.0",
+    "jsxImportSource": "nativewind", // <-- เพิ่มบรรทัดนี้ครับ
     "paths": {
       "@/*": ["./*"]
     }

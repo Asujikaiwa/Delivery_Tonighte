@@ -1,0 +1,182 @@
+[
+  {
+    "slug": "sing-sing-theater",
+    "name": "Sing Sing Theater",
+    "type": "club",
+    "address": "Sukhumvit 45, Bangkok",
+    "lng": 100.5697,
+    "lat": 13.7372,
+    "cover": "https://images.unsplash.com/photo-1572116469696-31de0f17cc34?w=800&q=80",
+    "token": "185369feddc66cdd869c1267"
+  },
+  {
+    "slug": "beam",
+    "name": "BEAM",
+    "type": "club",
+    "address": "72 Soi Sukhumvit 26",
+    "lng": 100.5749,
+    "lat": 13.7339,
+    "cover": "https://images.unsplash.com/photo-1571266028243-d220c6a89f4f?w=800&q=80",
+    "token": "007846e18a97310a063a5719"
+  },
+  {
+    "slug": "iron-fairies",
+    "name": "The Iron Fairies",
+    "type": "speakeasy",
+    "address": "Thonglor Soi 5",
+    "lng": 100.579,
+    "lat": 13.7376,
+    "cover": "https://images.unsplash.com/photo-1543007630-9710e4a00a20?w=800&q=80",
+    "token": "468066125be3a9469e06e94b"
+  },
+  {
+    "slug": "tep-bar",
+    "name": "Tep Bar",
+    "type": "bar",
+    "address": "69-71 Soi Nana, Chinatown",
+    "lng": 100.5174,
+    "lat": 13.7407,
+    "cover": "https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=800&q=80",
+    "token": "c7bb63ecd7f284133c0f9f23"
+  },
+  {
+    "slug": "octave-rooftop",
+    "name": "Octave Rooftop Lounge",
+    "type": "rooftop",
+    "address": "Marriott Sukhumvit 57",
+    "lng": 100.5826,
+    "lat": 13.7242,
+    "cover": "https://images.unsplash.com/photo-1566737236500-c8ac43014a67?w=800&q=80",
+    "token": "b93f4749c72be4a19fdd9369"
+  },
+  {
+    "slug": "vesper",
+    "name": "Vesper",
+    "type": "bar",
+    "address": "10/15 Convent Road",
+    "lng": 100.5364,
+    "lat": 13.7259,
+    "cover": "https://images.unsplash.com/photo-1551024601-bec78aea704b?w=800&q=80",
+    "token": "58be859eb7de0a65b23344fe"
+  },
+  {
+    "slug": "backstage-cocktail-bar",
+    "name": "Backstage Cocktail Bar",
+    "type": "speakeasy",
+    "address": "Thonglor Soi 8",
+    "lng": 100.5773,
+    "lat": 13.733,
+    "cover": "https://images.unsplash.com/photo-1470337458703-46ad1756a187?w=800&q=80",
+    "token": "397db771e2f2e19263fc0715"
+  },
+  {
+    "slug": "ce-la-vi",
+    "name": "CÉ LA VI Bangkok",
+    "type": "rooftop",
+    "address": "King Power Mahanakhon",
+    "lng": 100.5283,
+    "lat": 13.7237,
+    "cover": "https://images.unsplash.com/photo-1517732306149-e8f829eb588a?w=800&q=80",
+    "token": "51cada2103ecb0afbdd9ea4a"
+  },
+  {
+    "slug": "q-and-a",
+    "name": "Q&A Bar",
+    "type": "speakeasy",
+    "address": "Sukhumvit Soi 21",
+    "lng": 100.5613,
+    "lat": 13.7437,
+    "cover": "https://images.unsplash.com/photo-1574096079513-d8259312b785?w=800&q=80",
+    "token": "023caa83f9e88cc520bf34c1"
+  },
+  {
+    "slug": "rabbit-hole",
+    "name": "Rabbit Hole",
+    "type": "speakeasy",
+    "address": "Thonglor Soi 4",
+    "lng": 100.5806,
+    "lat": 13.7331,
+    "cover": "https://images.unsplash.com/photo-1561575808-d6d6a3a4d97a?w=800&q=80",
+    "token": "e5bdc9b5025ad9a2bb624591"
+  },
+  {
+    "slug": "sky-bar-lebua",
+    "name": "Sky Bar at Lebua",
+    "type": "rooftop",
+    "address": "State Tower, Silom",
+    "lng": 100.5169,
+    "lat": 13.7224,
+    "cover": "https://images.unsplash.com/photo-1572116469696-31de0f17cc34?w=800&q=80",
+    "token": "24a111d52473364626068f1f"
+  },
+  {
+    "slug": "above-eleven",
+    "name": "Above Eleven",
+    "type": "rooftop",
+    "address": "Fraser Suites Sukhumvit 11",
+    "lng": 100.5586,
+    "lat": 13.7438,
+    "cover": "https://images.unsplash.com/photo-1573676473877-f8d4f9f9b9c4?w=800&q=80",
+    "token": "01f489ff29230467ed12fe27"
+  },
+  {
+    "slug": "tropic-city",
+    "name": "Tropic City",
+    "type": "bar",
+    "address": "Charoen Krung 28",
+    "lng": 100.5135,
+    "lat": 13.729,
+    "cover": "https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=800&q=80",
+    "token": "125c3f1287931fdc1cb2173c"
+  },
+  {
+    "slug": "the-bamboo-bar",
+    "name": "The Bamboo Bar",
+    "type": "lounge",
+    "address": "Mandarin Oriental",
+    "lng": 100.5141,
+    "lat": 13.7233,
+    "cover": "https://images.unsplash.com/photo-1525268323446-0505b6fe7778?w=800&q=80",
+    "token": "e520fca69a87c73948a5efdc"
+  },
+  {
+    "slug": "mahaniyom",
+    "name": "Mahaniyom Cocktail Bar",
+    "type": "speakeasy",
+    "address": "Phra Khanong",
+    "lng": 100.598,
+    "lat": 13.7062,
+    "cover": "https://images.unsplash.com/photo-1485872299712-c47d6403ec55?w=800&q=80",
+    "token": "061786e1df69bd41fff670cb"
+  },
+  {
+    "slug": "tichuca",
+    "name": "Tichuca Rooftop Bar",
+    "type": "rooftop",
+    "address": "T-One Building, Sukhumvit 40",
+    "lng": 100.5806,
+    "lat": 13.7283,
+    "cover": "https://images.unsplash.com/photo-1574093822720-8c9e8e7d80c1?w=800&q=80",
+    "token": "dbbb86d1c43f56407f4cfd36"
+  },
+  {
+    "slug": "penicillin",
+    "name": "Penicillin",
+    "type": "speakeasy",
+    "address": "71/3 Sukhumvit Soi 24",
+    "lng": 100.5805,
+    "lat": 13.7325,
+    "cover": "https://images.unsplash.com/photo-1568644396922-5c3bfae12521?w=800&q=80",
+    "token": "569e1d885b3c9b03e78ef0f8"
+  },
+  {
+    "slug": "equilibrium",
+    "name": "Equilibrium",
+    "type": "speakeasy",
+    "address": "Charoen Krung",
+    "lng": 100.5142,
+    "lat": 13.727,
+    "cover": "https://images.unsplash.com/photo-1518407374950-3c34db8a8067?w=800&q=80",
+    "token": "6a7f9e6dd4c12c791b8f9f9c"
+  }
+]

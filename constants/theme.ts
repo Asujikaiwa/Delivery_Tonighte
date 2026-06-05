@@ -28,6 +28,7 @@ export const colors = {
 
   // semantic
   success: '#00FFB2',
+  warning: '#FFB400',
   danger: '#FF3B5C',
 } as const;
 
